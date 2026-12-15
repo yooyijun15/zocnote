@@ -3,10 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="설치 없이 바로 쓰고, 기록이 남지 않는 일회성 문서형 실시간 메모 및 협업 채팅 도구">
-<meta property="og:title" content="새문서.docx - DocNote">
-<meta property="og:description" content="서버에 대화 기록이 남지 않는 간편한 문서형 웹 메모·채팅">
-<title>새문서.docx - DocNote</title>
+<meta name="description" content="zocNote 몰래 채팅 - 로그인·설치 없이 링크로 바로 쓰는 문서 위장 일회성 비밀 채팅. 월급루팡, 회사 몰래 채팅, 수업 중 채팅도 티 나지 않게, 대화 기록은 서버에 저장되지 않습니다.">
+<meta name="keywords" content="zocNote, 몰래 채팅, 위장 채팅, 일회성 채팅, 비밀 채팅, 기록 안 남는 채팅, 월급루팡, 회사 몰래 채팅, 수업 중 채팅, 문서 위장 채팅, 링크 채팅, 로그인 없는 채팅">
+<meta property="og:type" content="website">
+<meta property="og:title" content="zocNote 몰래 채팅 - 문서 위장 일회성 비밀 채팅">
+<meta property="og:description" content="설치·회원가입 없이 링크 하나로 바로 대화하는 문서 위장 일회성 몰래 채팅">
+<meta property="og:url" content="https://yooyijun15.github.io/zocnote/">
+<link rel="canonical" href="https://yooyijun15.github.io/zocnote/">
+<title>zocNote 몰래 채팅 - 문서 위장 일회성 비밀 채팅</title>
 <!-- Google AdSense 등 광고 스크립트를 넣을 때 이 아래에 붙여넣으세요 -->
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
@@ -99,6 +103,16 @@
     cursor: pointer;
     font-family: inherit;
   }
+
+  .entry-seo-note {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #edebe9;
+    font-size: 11px;
+    color: #797775;
+    line-height: 1.55;
+  }
+  .entry-seo-note strong { color: #605e5c; }
 
   /* Word Shell */
   .word-shell {
@@ -570,7 +584,7 @@
 
 <div class="entry-overlay" id="entryOverlay">
   <div class="entry-card">
-    <h2><span style="background:#2b579a;color:#fff;padding:1px 7px;border-radius:2px;font-size:12px;">Z</span> 일회성 문서 채팅</h2>
+    <h2><span style="background:#2b579a;color:#fff;padding:1px 7px;border-radius:2px;font-size:12px;">Z</span> zocNote 몰래 채팅</h2>
     <p>대화 내용은 서버에 저장되지 않으며, 창을 닫으면 사라집니다.</p>
     <div class="entry-field">
       <label>내 이름 (닉네임)</label>
@@ -582,6 +596,9 @@
     </div>
     <div class="entry-actions">
       <button class="entry-btn" onclick="startChat()">방 들어가기</button>
+    </div>
+    <div class="entry-seo-note">
+      <strong>zocNote</strong>는 회원가입이나 설치 없이 초대 링크만으로 바로 참여하는 <strong>문서 위장 일회성 몰래 채팅</strong>입니다. 회사 업무 중이나 수업 중에도 실제 문서 편집 화면처럼 자연스럽게 대화할 수 있으며, <code>Esc</code> 키로 즉시 본문 화면으로 전환됩니다.
     </div>
   </div>
 </div>
@@ -837,7 +854,7 @@
   function applyDocTitle(rawTitle, updateHeading = true) {
     const clean = (rawTitle || '').trim().replace(/\.docx?$/i, '') || '새문서';
     docTitle = clean;
-    document.title = clean + '.docx - DocNote';
+    document.title = clean + '.docx - zocNote';
     document.getElementById('tbDocTitle').textContent = clean + '.docx - 이 PC에 저장됨';
     if (updateHeading) {
       const h = document.getElementById('docHeadingTitle');
@@ -876,6 +893,7 @@
     }
     room = r;
 
+    applyDocTitle(docTitle, false);
     document.getElementById('entryOverlay').classList.add('hidden');
     updateShareUrl();
     setConnDot('#ffd166', '연결 준비 중');
