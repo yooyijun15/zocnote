@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="설치 없이 바로 쓰고, 기록이 남지 않는 일회성 문서형 실시간 메모 및 협업 채팅 도구">
+<meta property="og:title" content="새문서.docx - DocNote">
+<meta property="og:description" content="서버에 대화 기록이 남지 않는 간편한 문서형 웹 메모·채팅">
+<title>새문서.docx - DocNote</title>
+<!-- Google AdSense 등 광고 스크립트를 넣을 때 이 아래에 붙여넣으세요 -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --word-blue: #2b579a;
+    --ribbon-bg: #f3f2f1;
+    --ribbon-border: #d2d0ce;
+    --canvas-bg: #e6e6e6;
+    --text-main: #252423;
+    --text-muted: #605e5c;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: "Malgun Gothic", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--canvas-bg);
+    color: var(--text-main);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Entry Modal */
+  .entry-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(243, 242, 241, 0.96);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .entry-overlay.hidden { display: none; }
+  .entry-card {
+    width: 100%;
+    max-width: 460px;
+    background: #fff;
+    border: 1px solid #d2d0ce;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    border-radius: 3px;
+    padding: 24px 24px;
+  }
+  .entry-card h2 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    color: var(--word-blue);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .entry-card p {
+    margin: 0 0 14px;
+    font-size: clamp(10.5px, 2.8vw, 12.5px);
+    color: var(--text-muted);
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .entry-field { margin-bottom: 11px; }
+  .entry-field label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .entry-field input, .entry-field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #c8c6c4;
+    border-radius: 2px;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .entry-field textarea {
+    resize: vertical;
+    min-height: 62px;
+    line-height: 1.45;
+  }
+  .entry-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .entry-btn {
+    flex: 1;
+    background: var(--word-blue);
+    color: #fff;
+    border: none;
+    padding: 9px;
+    border-radius: 2px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Word Shell */
+  .word-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .titlebar {
+    height: 34px;
+    background: var(--word-blue);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .tb-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .tb-autosave {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .tb-pill {
+    width: 24px;
+    height: 12px;
+    border: 1px solid rgba(255,255,255,0.75);
+    border-radius: 10px;
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .tb-pill::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 1.5px;
+    width: 7px;
+    height: 7px;
+    background: #fff;
+    border-radius: 50%;
+    transition: left 0.15s;
+  }
+  .tb-pill.on::after { left: 13px; }
+  .tb-qat { display: none; gap: 4px; font-size: 12px; }
+  @media (min-width: 560px) { .tb-qat { display: inline-flex; } }
+  .tb-icon-btn {
+    background: transparent;
+    border: none;
+    color: #fff;
+    opacity: 0.88;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 2px;
+    font-size: 12px;
+  }
+  .tb-icon-btn:hover { background: rgba(255,255,255,0.16); opacity: 1; }
+  .tb-center {
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .tb-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    opacity: 0.92;
+    white-space: nowrap;
+  }
+  .tb-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .tabs-bar {
+    background: var(--ribbon-bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    border-bottom: 1px solid #e1dfdd;
+    flex-shrink: 0;
+  }
+  .tabs-list {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .m-tab { padding: 5px 10px; color: #323130; cursor: pointer; white-space: nowrap; border-radius: 2px 2px 0 0; }
+  .m-tab:hover { background: #e8e6e4; }
+  .m-tab.active {
+    background: #fff;
+    color: var(--word-blue);
+    font-weight: 600;
+    border-top: 1px solid #e1dfdd;
+    border-left: 1px solid #e1dfdd;
+    border-right: 1px solid #e1dfdd;
+    margin-bottom: -1px;
+  }
+  .share-chip {
+    background: #fff;
+    border: 1px solid #d2d0ce;
+    padding: 2px 8px;
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .share-chip:hover { background: #f3f2f1; }
+
+  .ribbon {
+    background: #fff;
+    border-bottom: 1px solid var(--ribbon-border);
+    padding: 5px 10px 4px;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .ribbon.hidden { display: none; }
+  .r-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-right: 8px;
+    border-right: 1px solid #e1dfdd;
+    flex-shrink: 0;
+  }
+  .r-group:last-child { border-right: none; }
+  .r-row { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #323130; }
+  .r-label { font-size: 10px; color: #797775; text-align: center; margin-top: 3px; }
+  .r-select {
+    border: 1px solid #d2d0ce;
+    background: #fff;
+    padding: 1px 4px;
+    font-size: 11px;
+    height: 22px;
+    font-family: inherit;
+    color: #323130;
+    cursor: pointer;
+  }
+  .r-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 2px 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+    border-radius: 2px;
+    font-family: inherit;
+    color: #323130;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .r-btn:hover { background: #f3f2f1; border-color: #d2d0ce; }
+  .r-btn:active, .r-btn.active { background: #edebe9; border-color: #c8c6c4; }
+  .r-color-wrap {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+  .r-color-wrap:hover { background: #f3f2f1; border-color: #d2d0ce; }
+  .r-color-input {
+    width: 14px;
+    height: 16px;
+    border: none;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .r-big-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    cursor: pointer;
+    border-radius: 2px;
+    font-family: inherit;
+    color: #323130;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .r-big-btn:hover { background: #f3f2f1; border-color: #d2d0ce; }
+
+  .style-card {
+    border: 1px solid #d2d0ce;
+    padding: 2px 8px;
+    background: #fff;
+    text-align: center;
+    min-width: 58px;
+    cursor: pointer;
+  }
+  .style-card:hover { background: #f8f8f8; }
+  .style-card.sel { border-color: var(--word-blue); background: #f3f6fb; }
+  .style-card .prev { font-size: 12px; display: block; }
+  .style-card .name { font-size: 9.5px; color: #605e5c; }
+
+  .file-panel {
+    display: none;
+    background: #fff;
+    border-bottom: 1px solid var(--ribbon-border);
+    padding: 8px 12px;
+    font-size: 12px;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .file-panel.open { display: flex; }
+  .file-link-box {
+    user-select: text;
+    -webkit-user-select: text;
+    background: #f3f2f1;
+    padding: 4px 8px;
+    border-radius: 2px;
+    font-family: monospace;
+    font-size: 11px;
+    word-break: break-all;
+  }
+  .file-mini-btn {
+    border: 1px solid #c8c6c4;
+    background: #fff;
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .file-mini-btn:hover { background: #f3f2f1; }
+
+  /* Table Size Popover */
+  .table-popover {
+    display: none;
+    position: fixed;
+    top: 106px;
+    left: 80px;
+    background: #fff;
+    border: 1px solid #c8c6c4;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    padding: 10px;
+    z-index: 40;
+    border-radius: 2px;
+    font-size: 11.5px;
+  }
+  .table-popover.open { display: block; }
+  .table-popover-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .table-popover input {
+    width: 46px;
+    padding: 3px 5px;
+    border: 1px solid #c8c6c4;
+    font-size: 11.5px;
+  }
+
+  .h-ruler {
+    height: 18px;
+    background: #f3f2f1;
+    border-bottom: 1px solid #d2d0ce;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: #605e5c;
+    letter-spacing: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .workspace-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  .v-ruler {
+    width: 18px;
+    background: #f3f2f1;
+    border-right: 1px solid #d2d0ce;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 26px;
+    gap: 16px;
+    font-size: 8.5px;
+    color: #605e5c;
+    flex-shrink: 0;
+  }
+  @media (min-width: 640px) { .v-ruler { display: flex; } }
+
+  .doc-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 12px 32px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .a4-page {
+    width: 100%;
+    max-width: 740px;
+    min-height: 82vh;
+    background: #fff;
+    border: 1px solid #d2d0ce;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.1);
+    padding: 36px 24px 44px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  @media (min-width: 640px) {
+    .a4-page { padding: 56px 64px 56px; }
+  }
+
+  .crop {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: #b3b0ad;
+    border-style: solid;
+    pointer-events: none;
+  }
+  .crop.tl { top: 24px; left: 24px; border-width: 0 1px 1px 0; }
+  .crop.tr { top: 24px; right: 24px; border-width: 0 0 1px 1px; }
+  .crop.bl { bottom: 24px; left: 24px; border-width: 1px 1px 0 0; }
+  .crop.br { bottom: 24px; right: 24px; border-width: 1px 0 0 1px; }
+  @media (max-width: 639px) {
+    .crop.tl { top: 16px; left: 12px; }
+    .crop.tr { top: 16px; right: 12px; }
+    .crop.bl { bottom: 16px; left: 12px; }
+    .crop.br { bottom: 16px; right: 12px; }
+  }
+
+  /* Editable Document Area above Chat */
+  .doc-editable-area {
+    outline: none;
+    min-height: 90px;
+    margin-bottom: 10px;
+  }
+  .doc-editable-area:focus { outline: none; }
+  .doc-highlight-title {
+    display: inline-block;
+    background: #ffff00;
+    font-size: 14.5px;
+    font-weight: 700;
+    padding: 1px 4px;
+    margin-bottom: 12px;
+    color: #111;
+  }
+  .doc-p {
+    font-size: 11.5pt;
+    line-height: 1.72;
+    margin: 0 0 10px;
+    color: #252423;
+    word-break: keep-all;
+  }
+  .doc-editable-area table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px;
+    font-size: 10.5pt;
+  }
+  .doc-editable-area td, .doc-editable-area th {
+    border: 1px solid #8a8886;
+    padding: 6px 8px;
+    min-width: 40px;
+    vertical-align: top;
+  }
+  .doc-editable-area th {
+    background: #f3f2f1;
+    font-weight: 600;
+  }
+  .doc-editable-area img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 10px 0;
+    border: 1px solid #edebe9;
+  }
+
+  /* Chat Stream (blends seamlessly like document lines) */
+  .chat-stream { display: flex; flex-direction: column; gap: 4px; }
+  .msg-line { font-size: 11.5pt; line-height: 1.72; color: #252423; word-break: break-word; }
+  .msg-line.sys { color: #605e5c; font-size: 10.5pt; }
+  .msg-who { font-weight: 400; margin-right: 6px; }
+  .msg-img {
+    max-width: 340px;
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 6px 0 8px;
+    border: 1px solid #edebe9;
+  }
+
+  .composer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .cursor-line {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11.5pt;
+    line-height: 1.72;
+    color: #252423;
+    padding: 0;
+  }
+  .cursor-line::placeholder { color: #c8c6c4; }
+  .chat-img-btn {
+    border: none;
+    background: transparent;
+    color: #c8c6c4;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 4px;
+    opacity: 0.6;
+  }
+  .chat-img-btn:hover { opacity: 1; color: #605e5c; }
+
+  .boss-doc { display: none; font-size: 11.5pt; line-height: 1.75; }
+
+  .statusbar {
+    height: 24px;
+    background: var(--ribbon-bg);
+    border-top: 1px solid #d2d0ce;
+    padding: 0 10px calc(env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #323130;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .sb-left { display: flex; align-items: center; gap: 12px; white-space: nowrap; overflow: hidden; }
+  .sb-right { display: flex; align-items: center; gap: 8px; white-space: nowrap; cursor: pointer; }
+  .zoom-bar { display: none; align-items: center; gap: 4px; }
+  @media (min-width: 520px) { .zoom-bar { display: inline-flex; } }
+</style>
+</head>
+<body>
+
+<input type="file" id="imgFileInput" accept="image/*" style="display:none" onchange="handleImageSelected(event)">
+<input type="file" id="chatImgInput" accept="image/*" style="display:none" onchange="handleChatImageSelected(event)">
+
+<div class="entry-overlay" id="entryOverlay">
+  <div class="entry-card">
+    <h2><span style="background:#2b579a;color:#fff;padding:1px 7px;border-radius:2px;font-size:12px;">Z</span> 일회성 문서 채팅</h2>
+    <p>대화 내용은 서버에 저장되지 않으며, 창을 닫으면 사라집니다.</p>
+    <div class="entry-field">
+      <label>내 이름 (닉네임)</label>
+      <input id="entryNick" type="text" placeholder="예: 김대리, 준짱" maxlength="20">
+    </div>
+    <div class="entry-field">
+      <label>방 코드 (초대 링크로 열면 자동 입력)</label>
+      <input id="entryRoom" type="text" placeholder="비워두면 새 방 생성" maxlength="40">
+    </div>
+    <div class="entry-actions">
+      <button class="entry-btn" onclick="startChat()">방 들어가기</button>
+    </div>
+  </div>
+</div>
+
+<div class="word-shell">
+  <header class="titlebar">
+    <div class="tb-left">
+      <span class="tb-autosave" onclick="toggleAutosave()" title="자동 저장 전환">
+        자동 저장 <span class="tb-pill" id="autosavePill"></span> <span id="autosaveTxt">끔</span>
+      </span>
+      <span class="tb-qat">
+        <button class="tb-icon-btn" onclick="downloadDoc()" title="문서(.doc)로 저장">💾</button>
+        <button class="tb-icon-btn" onclick="execDoc('undo')" title="실행 취소">↶</button>
+        <button class="tb-icon-btn" onclick="execDoc('redo')" title="다시 실행">↷</button>
+        <button class="tb-icon-btn" onclick="window.print()" title="인쇄">🖨️</button>
+      </span>
+    </div>
+    <div class="tb-center" id="tbDocTitle" onclick="renameDocTitle()" title="클릭해서 문서 제목 변경">새문서.docx - 이 PC에 저장됨</div>
+    <div class="tb-right">
+      <span id="connStatus" title="연결 상태">●</span>
+      <span class="tb-avatar">👤</span>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <div class="tabs-list">
+      <div class="m-tab" data-tab="file" onclick="switchTab('file')">파일</div>
+      <div class="m-tab active" data-tab="home" onclick="switchTab('home')">홈</div>
+      <div class="m-tab" data-tab="insert" onclick="switchTab('insert')">삽입</div>
+      <div class="m-tab" data-tab="design" onclick="switchTab('design')">디자인</div>
+      <div class="m-tab" data-tab="layout" onclick="switchTab('layout')">레이아웃</div>
+      <div class="m-tab" data-tab="ref" onclick="switchTab('ref')">참조</div>
+      <div class="m-tab" data-tab="mail" onclick="switchTab('mail')">편지</div>
+      <div class="m-tab" data-tab="review" onclick="switchTab('review')">검토</div>
+      <div class="m-tab" data-tab="view" onclick="switchTab('view')">보기</div>
+      <div class="m-tab" data-tab="help" onclick="switchTab('help')">도움말</div>
+    </div>
+    <span class="share-chip" id="shareChip" onclick="quickCopyShare()">↗ 공유</span>
+  </nav>
+
+  <!-- HOME RIBBON -->
+  <div class="ribbon" id="ribbon-home">
+    <div class="r-group">
+      <div class="r-row">
+        <button class="r-btn" onclick="execDoc('copy')" title="복사">📄 복사</button>
+      </div>
+      <div class="r-label">클립보드</div>
+    </div>
+    <div class="r-group">
+      <div class="r-row">
+        <select class="r-select" onchange="execDoc('fontName', this.value)">
+          <option value="Malgun Gothic">맑은 고딕(본문 한글)</option>
+          <option value="Batang">바탕</option>
+          <option value="Dotum">돋움</option>
+          <option value="Gulim">굴림</option>
+        </select>
+        <select class="r-select" id="fontSizeSelect" onchange="applyFontSizePt(parseInt(this.value, 10))">
+          <option value="9">9</option>
+          <option value="10">10</option>
+          <option value="11" selected>11</option>
+          <option value="12">12</option>
+          <option value="14">14</option>
+          <option value="16">16</option>
+          <option value="18">18</option>
+          <option value="20">20</option>
+          <option value="24">24</option>
+          <option value="28">28</option>
+          <option value="36">36</option>
+        </select>
+        <button class="r-btn" onclick="stepFontSize(2)" title="글씨 크게">가▲</button>
+        <button class="r-btn" onclick="stepFontSize(-2)" title="글씨 작게">가▼</button>
+      </div>
+      <div class="r-row" style="margin-top:2px;">
+        <button class="r-btn" id="btnBold" onclick="execDoc('bold')" title="굵게"><strong>가</strong></button>
+        <button class="r-btn" id="btnItalic" onclick="execDoc('italic')" title="기울임꼴"><em>가</em></button>
+        <button class="r-btn" id="btnUnderline" onclick="execDoc('underline')" title="밑줄"><u>가</u></button>
+        <button class="r-btn" id="btnStrike" onclick="execDoc('strikeThrough')" title="취소선"><s>abc</s></button>
+        <button class="r-btn" onclick="execDoc('subscript')" title="아래 첨자">x₂</button>
+        <button class="r-btn" onclick="execDoc('superscript')" title="위 첨자">x²</button>
+        <span class="r-color-wrap" title="텍스트 강조(형광펜) 색">
+          <button class="r-btn" style="padding:1px 3px;background:#ffff00;" onclick="applyHiliteColor()">ab</button>
+          <input class="r-color-input" id="hilitePicker" type="color" value="#ffff00" onchange="applyHiliteColor()">
+        </span>
+        <span class="r-color-wrap" title="글꼴 색">
+          <button class="r-btn" id="foreColorBtn" style="padding:1px 3px;color:#c00000;font-weight:700;" onclick="applyForeColor()">가</button>
+          <input class="r-color-input" id="forePicker" type="color" value="#c00000" onchange="applyForeColor()">
+        </span>
+      </div>
+      <div class="r-label">글꼴</div>
+    </div>
+    <div class="r-group">
+      <div class="r-row">
+        <button class="r-btn" onclick="execDoc('insertUnorderedList')" title="글머리 기호">⋮≡</button>
+        <button class="r-btn" onclick="execDoc('insertOrderedList')" title="번호 매기기">1≡</button>
+        <button class="r-btn" onclick="execDoc('outdent')" title="내어쓰기">⇤</button>
+        <button class="r-btn" onclick="execDoc('indent')" title="들여쓰기">⇥</button>
+      </div>
+      <div class="r-row" style="margin-top:2px;">
+        <button class="r-btn" onclick="execDoc('justifyLeft')" title="왼쪽 맞춤">≡</button>
+        <button class="r-btn" onclick="execDoc('justifyCenter')" title="가운데 맞춤">≣</button>
+        <button class="r-btn" onclick="execDoc('justifyRight')" title="오른쪽 맞춤">⇥≡</button>
+        <button class="r-btn" onclick="toggleTablePopover()" title="표 추가">▦</button>
+      </div>
+      <div class="r-label">단락</div>
+    </div>
+    <div class="r-group">
+      <div class="r-row">
+        <div class="style-card sel" onclick="applyStyleBlock('p', this)"><span class="prev">가나다Aa</span><span class="name">표준</span></div>
+        <div class="style-card" onclick="applyStyleBlock('blockquote', this)"><span class="prev">가나다Aa</span><span class="name">인용</span></div>
+        <div class="style-card" onclick="applyStyleBlock('h3', this)"><span class="prev" style="color:#2b579a;font-weight:600;">가나다</span><span class="name">제목 1</span></div>
+      </div>
+      <div class="r-label">스타일</div>
+    </div>
+    <div class="r-group">
+      <div class="r-row">
+        <button class="r-btn" onclick="toggleTablePopover()">▦ 표</button>
+        <button class="r-btn" onclick="triggerImageUpload()">🖼️ 그림</button>
+      </div>
+      <div class="r-label">빠른 삽입</div>
+    </div>
+  </div>
+
+  <!-- INSERT RIBBON -->
+  <div class="ribbon hidden" id="ribbon-insert">
+    <div class="r-group">
+      <div class="r-row">
+        <button class="r-big-btn" onclick="toggleTablePopover()"><span>▦</span><span>표 추가</span></button>
+        <button class="r-big-btn" onclick="triggerImageUpload()"><span>🖼️</span><span>그림(문서)</span></button>
+        <button class="r-big-btn" onclick="insertDivider()"><span>―</span><span>구분선</span></button>
+        <button class="r-big-btn" onclick="insertCallout()"><span>▭</span><span>요약 상자</span></button>
+      </div>
+      <div class="r-label">표 · 일러스트레이션</div>
+    </div>
+    <div class="r-group">
+      <div class="r-row">
+        <button class="r-big-btn" onclick="downloadDoc()"><span>💾</span><span>문서 저장</span></button>
+      </div>
+      <div class="r-label">내보내기</div>
+    </div>
+  </div>
+
+  <!-- VIEW / OTHER RIBBON -->
+  <div class="ribbon hidden" id="ribbon-view">
+    <div class="r-group">
+      <div class="r-row">
+        <button class="r-big-btn" onclick="toggleBoss()"><span>📖</span><span>읽기 모드(위장)</span></button>
+        <button class="r-big-btn" onclick="clearChatOnly()"><span>🧹</span><span>대화만 비우기</span></button>
+        <button class="r-big-btn" onclick="toggleFilePanel()"><span>🔗</span><span>초대 링크</span></button>
+      </div>
+      <div class="r-label">보기 · 보안</div>
+    </div>
+  </div>
+
+  <!-- Table Size Popover -->
+  <div class="table-popover" id="tablePopover">
+    <div><strong>표 삽입</strong></div>
+    <div class="table-popover-row">
+      <label>행</label><input id="tblRows" type="number" value="3" min="1" max="12">
+      <label>열</label><input id="tblCols" type="number" value="3" min="1" max="8">
+      <button class="file-mini-btn" onclick="insertTable()">확인</button>
+      <button class="file-mini-btn" onclick="toggleTablePopover()">취소</button>
+    </div>
+  </div>
+
+  <div class="file-panel" id="filePanel">
+    <span>초대 링크:</span>
+    <span class="file-link-box" id="shareUrlBox"></span>
+    <button class="file-mini-btn" onclick="copyLink()">복사</button>
+    <button class="file-mini-btn" onclick="downloadDoc()">문서(.doc) 저장</button>
+    <button class="file-mini-btn" onclick="toggleFilePanel()">닫기</button>
+  </div>
+
+  <div class="h-ruler">2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46</div>
+
+  <div class="workspace-body">
+    <aside class="v-ruler">
+      <span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span>
+      <span>14</span><span>16</span><span>18</span><span>20</span><span>22</span><span>24</span>
+      <span>26</span><span>28</span><span>30</span><span>32</span>
+    </aside>
+
+    <main class="doc-scroll" onclick="focusArea(event)">
+      <article class="a4-page" id="a4Page">
+        <span class="crop tl"></span><span class="crop tr"></span>
+        <span class="crop bl"></span><span class="crop br"></span>
+
+        <!-- Real Editable Document Section -->
+        <div class="doc-editable-area" id="docEditable" contenteditable="true" spellcheck="false" oninput="updateStats()" onkeyup="syncToolbarState()" onmouseup="syncToolbarState()">
+          <p class="doc-p" id="docIntroPara">본 문서는 주요 검토 사항을 기록하기 위한 초안입니다. 상단 [삽입] 탭에서 표나 이미지를 추가하거나 Ctrl+V로 이미지를 바로 붙여넣어 자유롭게 문서를 편집할 수 있습니다.</p>
+        </div>
+
+        <!-- Seamless Chat Stream Below -->
+        <div class="chat-stream" id="chatStream"></div>
+
+        <div class="composer-row" id="composerRow">
+          <input class="cursor-line" id="msgInput" type="text" placeholder="|" onkeydown="if(event.key==='Enter')sendMessage()" onpaste="handleChatPaste(event)">
+        </div>
+
+        <div class="boss-doc" id="bossDoc">
+          <p class="doc-p">
+            그림을 문서에 배치하는 방법을 변경하려면 그림을 클릭하고 옆에 표시되는 레이아웃 옵션 단추를 클릭하십시오. 표에서 작업할 때 행 또는 열을 추가하려는 위치를 클릭한 후 더하기 기호를 클릭하십시오.
+          </p>
+          <p class="doc-p">
+            새 읽기용 보기가 제공되어 읽기 또한 한결 쉬워졌습니다. 문서의 일부를 축소하고 원하는 텍스트를 부각시킬 수 있으며, 문서를 읽다가 중지해야 할 경우 다른 장치에서도 중지한 위치가 저장됩니다.
+          </p>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <div class="sb-left">
+      <span>페이지: 1</span>
+      <span>구역: 1</span>
+      <span>1/2 페이지</span>
+      <span>줄: <span id="lineCount">7</span></span>
+      <span><span id="wordCount">353</span>개 단어</span>
+      <span>한국어</span>
+      <span>변경 내용 추적: 해제</span>
+    </div>
+    <div class="sb-right" onclick="toggleBoss()" title="클릭 또는 Esc로 위장 전환">
+      <span>📖</span>
+      <span>📄</span>
+      <span class="zoom-bar">─ ───|─── +</span>
+      <span>100%</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const urlRoom = (params.get('room') || '').trim();
+  let room = urlRoom;
+  let nick = '';
+  let bossOn = false;
+  let peer = null;
+  let isHost = false;
+  let conns = [];
+  let hostConn = null;
+  let bc = null;
+  let currentPt = 11;
+  let docTitle = '새문서';
+  let customDocBody = '';
+  let roster = []; // ordered guest peer IDs for automatic host handover
+  let myPeerId = '';
+  let migrating = false;
+  const seenMsgs = new Set();
+
+  if (urlRoom) {
+    document.getElementById('entryRoom').value = urlRoom;
+  }
+
+  function applyDocTitle(rawTitle, updateHeading = true) {
+    const clean = (rawTitle || '').trim().replace(/\.docx?$/i, '') || '새문서';
+    docTitle = clean;
+    document.title = clean + '.docx - DocNote';
+    document.getElementById('tbDocTitle').textContent = clean + '.docx - 이 PC에 저장됨';
+    if (updateHeading) {
+      const h = document.getElementById('docHeadingTitle');
+      if (h) h.textContent = clean;
+    }
+  }
+
+  function applyDocBody(bodyText) {
+    if (!bodyText) return;
+    customDocBody = bodyText;
+    const p = document.getElementById('docIntroPara');
+    if (p) {
+      p.innerHTML = escapeHtml(bodyText).replace(/\n/g, '<br>');
+      updateStats();
+    }
+  }
+
+  function renameDocTitle() {
+    const next = prompt('변경할 문서 제목을 입력하세요:', docTitle);
+    if (next === null) return;
+    applyDocTitle(next, true);
+    broadcastPacket({ type: 'meta', docTitle, docBody: customDocBody });
+  }
+
+  function setConnDot(color, title) {
+    const dot = document.getElementById('connStatus');
+    dot.style.color = color;
+    dot.title = title;
+  }
+
+  function startChat() {
+    nick = document.getElementById('entryNick').value.trim() || '익명';
+    let r = document.getElementById('entryRoom').value.trim();
+    if (!r) {
+      r = 'doc-' + Math.random().toString(36).slice(2, 8);
+    }
+    room = r;
+
+    document.getElementById('entryOverlay').classList.add('hidden');
+    updateShareUrl();
+    setConnDot('#ffd166', '연결 준비 중');
+
+    if ('BroadcastChannel' in window) {
+      try {
+        bc = new BroadcastChannel('wordchat_' + room);
+        bc.onmessage = (e) => {
+          if (e.data && e.data.type === 'msg') appendLine(e.data.sender, e.data.body, e.data.id);
+          if (e.data && e.data.type === 'img') appendImageLine(e.data.sender, e.data.src, e.data.id);
+        };
+      } catch (_) {}
+    }
+
+    if (typeof Peer === 'undefined') {
+      setConnDot('#ff6b6b', 'P2P 라이브러리 로드 실패');
+      appendSys('오프라인 상태라 외부 통신이 안 됩니다.', 30000);
+      return;
+    }
+
+    connectOrHost(false);
+    document.getElementById('msgInput').focus();
+  }
+
+  function connectOrHost(isFailover) {
+    const hostId = 'wordroom-' + room;
+    const tryHost = new Peer(hostId);
+
+    tryHost.on('open', () => {
+      peer = tryHost;
+      isHost = true;
+      hostConn = null;
+      migrating = false;
+      myPeerId = hostId;
+      roster = [];
+      setConnDot('#52e07a', isFailover ? '방장 승계 완료' : '방 개설됨 (연결 대기)');
+      if (isFailover) {
+        appendSys('이전 방장이 나가서 방장이 자동 위임되었습니다.', 30000);
+      } else {
+        appendSys(`방(${room})에 입장했습니다. 상단 '공유' 링크를 보내면 상대방이 참여할 수 있습니다.`, 30000);
+      }
+
+      peer.on('connection', (conn) => {
+        conns.push(conn);
+        if (!roster.includes(conn.peer)) roster.push(conn.peer);
+        setConnDot('#52e07a', `참여자 연결됨 (${conns.length}명)`);
+
+        conn.on('open', () => {
+          conn.send({ type: 'meta', docTitle, docBody: customDocBody });
+          broadcastRoster();
+        });
+
+        conn.on('data', (data) => {
+          handleIncomingData(data, conn);
+        });
+
+        conn.on('close', () => {
+          conns = conns.filter(c => c !== conn);
+          roster = roster.filter(id => id !== conn.peer);
+          broadcastRoster();
+        });
+      });
+    });
+
+    tryHost.on('error', (err) => {
+      if (err && err.type === 'unavailable-id') {
+        tryHost.destroy();
+        joinAsGuest(hostId, isFailover);
+      } else {
+        setConnDot('#ff6b6b', '연결 오류: ' + (err.type || 'unknown'));
+        appendSys('P2P 서버 연결에 실패했습니다. 네트워크를 확인해 주세요.', 30000);
+      }
+    });
+  }
+
+  function broadcastRoster() {
+    const pkt = { type: 'roster', roster };
+    conns.forEach(c => { if (c.open) c.send(pkt); });
+  }
+
+  function joinAsGuest(hostId, isReconnect) {
+    isHost = false;
+    peer = new Peer();
+    peer.on('open', (id) => {
+      myPeerId = id;
+      hostConn = peer.connect(hostId, { reliable: true });
+      hostConn.on('open', () => {
+        migrating = false;
+        setConnDot('#52e07a', '방에 연결됨');
+        if (!isReconnect) {
+          appendSys('방에 입장했습니다. (기록은 저장되지 않습니다)', 30000);
+          hostConn.send({ type: 'sys', sender: '시스템', body: `${nick}님이 문서에 참여했습니다.` });
+        }
+      });
+      hostConn.on('data', (data) => {
+        handleIncomingData(data, null);
+      });
+      hostConn.on('close', () => {
+        if (migrating) return;
+        migrating = true;
+        setConnDot('#ffd166', '방장 재선출 중...');
+        handleHostDisconnect();
+      });
+    });
+    peer.on('error', (err) => {
+      setConnDot('#ff6b6b', '참여 오류: ' + (err.type || 'unknown'));
+      if (isReconnect) {
+        setTimeout(() => {
+          if (peer) peer.destroy();
+          connectOrHost(true);
+        }, 1200);
+      }
+    });
+  }
+
+  function handleHostDisconnect() {
+    // Next participant in roster becomes the new host automatically
+    const nextHost = roster[0];
+    if (peer) {
+      try { peer.destroy(); } catch (_) {}
+      peer = null;
+    }
+    if (!nextHost || nextHost === myPeerId) {
+      setTimeout(() => connectOrHost(true), 250);
+    } else {
+      setTimeout(() => connectOrHost(true), 1100);
+    }
+  }
+
+  function handleIncomingData(data, fromConn) {
+    if (!data) return;
+    if (data.type === 'msg') appendLine(data.sender, data.body, data.id);
+    if (data.type === 'img') appendImageLine(data.sender, data.src, data.id);
+    if (data.type === 'sys') appendSys(data.body, 30000);
+    if (data.type === 'meta') {
+      if (data.docTitle) applyDocTitle(data.docTitle, true);
+      if (data.docBody) applyDocBody(data.docBody);
+    }
+    if (data.type === 'roster' && Array.isArray(data.roster)) {
+      roster = data.roster;
+    }
+    if (isHost && fromConn && data.type !== 'roster') {
+      conns.forEach(c => { if (c !== fromConn && c.open) c.send(data); });
+    }
+  }
+
+  function broadcastPacket(payload) {
+    if (bc) bc.postMessage(payload);
+    if (hostConn && hostConn.open) hostConn.send(payload);
+    conns.forEach(c => { if (c.open) c.send(payload); });
+  }
+
+  /* Ribbon Tabs & Actions */
+  function switchTab(tab) {
+    document.querySelectorAll('.m-tab').forEach(el => {
+      el.classList.toggle('active', el.dataset.tab === tab);
+    });
+    if (tab === 'file') {
+      toggleFilePanel();
+      return;
+    }
+    document.getElementById('ribbon-home').classList.toggle('hidden', tab !== 'home' && tab !== 'design' && tab !== 'layout' && tab !== 'ref' && tab !== 'mail' && tab !== 'review');
+    document.getElementById('ribbon-insert').classList.toggle('hidden', tab !== 'insert');
+    document.getElementById('ribbon-view').classList.toggle('hidden', tab !== 'view' && tab !== 'help');
+  }
+
+  function execDoc(cmd, val = null) {
+    document.getElementById('docEditable').focus();
+    document.execCommand(cmd, false, val);
+    syncToolbarState();
+    updateStats();
+  }
+
+  function applyFontSizePt(pt) {
+    currentPt = Math.max(8, Math.min(72, pt));
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+      const editable = document.getElementById('docEditable');
+      if (editable.contains(sel.anchorNode)) {
+        const range = sel.getRangeAt(0);
+        const span = document.createElement('span');
+        span.style.fontSize = currentPt + 'pt';
+        span.appendChild(range.extractContents());
+        range.insertNode(span);
+        sel.removeAllRanges();
+        const newRange = document.createRange();
+        newRange.selectNodeContents(span);
+        sel.addRange(newRange);
+      }
+    } else {
+      execDoc('fontSize', '4');
+      document.querySelectorAll('#docEditable font[size="4"]').forEach(el => {
+        el.removeAttribute('size');
+        el.style.fontSize = currentPt + 'pt';
+      });
+    }
+    const selEl = document.getElementById('fontSizeSelect');
+    if ([...selEl.options].some(o => Number(o.value) === currentPt)) {
+      selEl.value = String(currentPt);
+    }
+  }
+
+  function stepFontSize(delta) {
+    applyFontSizePt(currentPt + delta);
+  }
+
+  function applyForeColor() {
+    const color = document.getElementById('forePicker').value;
+    document.getElementById('foreColorBtn').style.color = color;
+    execDoc('foreColor', color);
+  }
+
+  function applyHiliteColor() {
+    const color = document.getElementById('hilitePicker').value;
+    execDoc('hiliteColor', color);
+  }
+
+  function syncToolbarState() {
+    document.getElementById('btnBold').classList.toggle('active', document.queryCommandState('bold'));
+    document.getElementById('btnItalic').classList.toggle('active', document.queryCommandState('italic'));
+    document.getElementById('btnUnderline').classList.toggle('active', document.queryCommandState('underline'));
+    document.getElementById('btnStrike').classList.toggle('active', document.queryCommandState('strikeThrough'));
+  }
+
+  function applyStyleBlock(tag, cardEl) {
+    document.querySelectorAll('.style-card').forEach(c => c.classList.remove('sel'));
+    cardEl.classList.add('sel');
+    execDoc('formatBlock', tag);
+  }
+
+  function toggleAutosave() {
+    const pill = document.getElementById('autosavePill');
+    const txt = document.getElementById('autosaveTxt');
+    const isOn = pill.classList.toggle('on');
+    txt.textContent = isOn ? '켬' : '끔';
+  }
+
+  function toggleTablePopover() {
+    document.getElementById('tablePopover').classList.toggle('open');
+  }
+
+  function insertTable() {
+    const rows = Math.max(1, Math.min(12, parseInt(document.getElementById('tblRows').value || '3', 10)));
+    const cols = Math.max(1, Math.min(8, parseInt(document.getElementById('tblCols').value || '3', 10)));
+    let html = '<table><thead><tr>';
+    for (let c = 0; c < cols; c++) html += `<th>항목 ${c + 1}</th>`;
+    html += '</tr></thead><tbody>';
+    for (let r = 1; r < rows; r++) {
+      html += '<tr>';
+      for (let c = 0; c < cols; c++) html += '<td>내용</td>';
+      html += '</tr>';
+    }
+    html += '</tbody></table><p class="doc-p"><br></p>';
+
+    const editable = document.getElementById('docEditable');
+    editable.focus();
+    if (!document.execCommand('insertHTML', false, html)) {
+      editable.insertAdjacentHTML('beforeend', html);
+    }
+    toggleTablePopover();
+    updateStats();
+  }
+
+  function triggerImageUpload() {
+    document.getElementById('imgFileInput').click();
+  }
+
+  function handleImageSelected(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const html = `<img src="${ev.target.result}" alt="삽입된 이미지"><p class="doc-p"><br></p>`;
+      const editable = document.getElementById('docEditable');
+      editable.focus();
+      if (!document.execCommand('insertHTML', false, html)) {
+        editable.insertAdjacentHTML('beforeend', html);
+      }
+      updateStats();
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function insertDivider() {
+    const html = '<hr style="border:none;border-top:1px solid #8a8886;margin:12px 0;"><p class="doc-p"><br></p>';
+    const editable = document.getElementById('docEditable');
+    editable.focus();
+    if (!document.execCommand('insertHTML', false, html)) {
+      editable.insertAdjacentHTML('beforeend', html);
+    }
+  }
+
+  function insertCallout() {
+    const html = '<div style="border:1px solid #2b579a;background:#f3f6fb;padding:10px 12px;margin:10px 0;font-size:10.5pt;">핵심 검토 사항을 입력하세요.</div><p class="doc-p"><br></p>';
+    const editable = document.getElementById('docEditable');
+    editable.focus();
+    if (!document.execCommand('insertHTML', false, html)) {
+      editable.insertAdjacentHTML('beforeend', html);
+    }
+  }
+
+  function downloadDoc() {
+    const content = document.getElementById('docEditable').innerHTML;
+    const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${content}</body></html>`;
+    const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = docTitle + '.doc';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /* Chat Image Helpers */
+  function triggerChatImage() {
+    document.getElementById('chatImgInput').click();
+  }
+
+  function handleChatImageSelected(e) {
+    const file = e.target.files[0];
+    if (file) compressAndSendImage(file);
+    e.target.value = '';
+  }
+
+  function handleChatPaste(e) {
+    const items = (e.clipboardData || {}).items || [];
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file) compressAndSendImage(file);
+        return;
+      }
+    }
+  }
+
+  function compressAndSendImage(file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 720;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        const id = nick + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        appendImageLine(nick, dataUrl, id);
+        broadcastPacket({ type: 'img', sender: nick, src: dataUrl, id });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* Share & Focus */
+  function updateShareUrl() {
+    const base = window.location.href.split('?')[0];
+    document.getElementById('shareUrlBox').textContent = base + '?room=' + encodeURIComponent(room);
+  }
+
+  function quickCopyShare() {
+    updateShareUrl();
+    const url = document.getElementById('shareUrlBox').textContent;
+    const chip = document.getElementById('shareChip');
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        chip.textContent = '✓ 복사됨';
+        setTimeout(() => { chip.textContent = '↗ 공유'; }, 1500);
+      }).catch(() => toggleFilePanel());
+    } else {
+      toggleFilePanel();
+    }
+  }
+
+  function copyLink() {
+    const text = document.getElementById('shareUrlBox').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  }
+
+  function toggleFilePanel() {
+    updateShareUrl();
+    document.getElementById('filePanel').classList.toggle('open');
+  }
+
+  function focusArea(e) {
+    if (bossOn) return;
+    if (e.target.closest('#docEditable, input, button, select')) return;
+    document.getElementById('msgInput').focus();
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function appendSys(text, autoRemoveMs = 0) {
+    const stream = document.getElementById('chatStream');
+    const div = document.createElement('div');
+    div.className = 'msg-line sys';
+    div.textContent = '[주석] ' + text;
+    stream.appendChild(div);
+    updateStats();
+    scrollBottom();
+    if (autoRemoveMs > 0) {
+      setTimeout(() => {
+        if (div.parentNode) {
+          div.remove();
+          updateStats();
+        }
+      }, autoRemoveMs);
+    }
+  }
+
+  function appendLine(sender, body, id) {
+    if (id) {
+      if (seenMsgs.has(id)) return;
+      seenMsgs.add(id);
+    }
+    const stream = document.getElementById('chatStream');
+    const div = document.createElement('div');
+    div.className = 'msg-line';
+    div.innerHTML = `<span class="msg-who">${escapeHtml(sender)}</span>${escapeHtml(body)}`;
+    stream.appendChild(div);
+    updateStats();
+    scrollBottom();
+  }
+
+  function appendImageLine(sender, src, id) {
+    if (id) {
+      if (seenMsgs.has(id)) return;
+      seenMsgs.add(id);
+    }
+    const stream = document.getElementById('chatStream');
+    const div = document.createElement('div');
+    div.className = 'msg-line';
+    const who = document.createElement('span');
+    who.className = 'msg-who';
+    who.textContent = sender;
+    const img = document.createElement('img');
+    img.className = 'msg-img';
+    img.src = src;
+    img.alt = '문서 그림';
+    div.appendChild(who);
+    div.appendChild(img);
+    stream.appendChild(div);
+    updateStats();
+    scrollBottom();
+  }
+
+  function updateStats() {
+    const docText = document.getElementById('docEditable').innerText || '';
+    const chatCount = document.getElementById('chatStream').children.length;
+    const words = docText.trim().split(/\s+/).filter(Boolean).length + chatCount * 8;
+    document.getElementById('lineCount').textContent = 7 + chatCount;
+    document.getElementById('wordCount').textContent = words;
+  }
+
+  function scrollBottom() {
+    const scroller = document.querySelector('.doc-scroll');
+    scroller.scrollTop = scroller.scrollHeight;
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const body = input.value.trim();
+    if (!body) return;
+    input.value = '';
+    const id = nick + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    const payload = { type: 'msg', sender: nick, body, id };
+    appendLine(nick, body, id);
+    broadcastPacket(payload);
+  }
+
+  function clearChatOnly() {
+    document.getElementById('chatStream').innerHTML = '';
+    updateStats();
+  }
+
+  function toggleBoss() {
+    bossOn = !bossOn;
+    document.getElementById('chatStream').style.display = bossOn ? 'none' : 'flex';
+    document.getElementById('composerRow').style.display = bossOn ? 'none' : 'flex';
+    document.getElementById('bossDoc').style.display = bossOn ? 'block' : 'none';
+    if (bossOn) {
+      document.getElementById('msgInput').blur();
+      document.getElementById('docEditable').focus();
+    } else {
+      document.getElementById('msgInput').focus();
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || e.key === '`') {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleBoss();
+    }
+  }, true);
+
+  let lastTap = 0;
+  document.getElementById('a4Page').addEventListener('touchend', (e) => {
+    if (e.target.closest('#docEditable, input, button')) return;
+    const now = Date.now();
+    if (now - lastTap < 280) toggleBoss();
+    lastTap = now;
+  });
+</script>
+</body>
+</html>
