@@ -1102,8 +1102,7 @@
     <span class="file-link-box" id="shareUrlBox"></span>
     <button class="file-mini-btn" onclick="copyLink()">복사</button>
     <button class="file-mini-btn" onclick="downloadDoc()">문서(.doc) 저장</button>
-    <button class="file-mini-btn" onclick="downloadChatDoc()">대화 포함(.doc) 저장</button>
-    <button class="file-mini-btn" onclick="downloadChatTxt()">대화만(.txt) 저장</button>
+    <button class="file-mini-btn" onclick="downloadChatTxt()">대화 내용 저장</button>
     <button class="file-mini-btn" onclick="toggleFilePanel()">닫기</button>
   </div>
 
@@ -1616,19 +1615,6 @@
     const a = document.createElement('a');
     a.href = url;
     a.download = docTitle + '.doc';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function downloadChatDoc() {
-    const docHtmlPart = document.getElementById('docEditable').innerHTML;
-    const chatHtmlPart = document.getElementById('chatStream').innerHTML;
-    const fullHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:"Malgun Gothic",sans-serif;font-size:11pt;line-height:1.6;}.msg-line{margin:4px 0;}.msg-who{font-weight:normal;margin-right:6px;}.msg-sys{color:#666;font-size:10pt;}.msg-img{max-width:460px;height:auto;display:block;margin:6px 0;}</style></head><body>${docHtmlPart}<hr style="border:none;border-top:1px solid #ddd;margin:16px 0;">${chatHtmlPart}</body></html>`;
-    const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = docTitle + '_대화포함.doc';
     a.click();
     URL.revokeObjectURL(url);
   }
