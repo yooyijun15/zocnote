@@ -36,11 +36,196 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Landing Page */
+  .landing-page {
+    min-height: 100vh;
+    background: #f8fafc;
+    color: #1f2328;
+    display: flex;
+    flex-direction: column;
+  }
+  .landing-page.hidden { display: none; }
+  .lp-nav {
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 14px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .lp-nav-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lp-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--word-blue);
+    text-decoration: none;
+  }
+  .lp-logo-badge {
+    background: var(--word-blue);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .lp-nav-btn {
+    background: var(--word-blue);
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .lp-nav-btn:hover { background: #1e447d; }
+  .lp-main {
+    flex: 1;
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 48px 20px 64px;
+  }
+  .lp-hero {
+    text-align: center;
+    padding: 24px 12px 44px;
+  }
+  .lp-pill {
+    display: inline-block;
+    background: #e8effa;
+    color: var(--word-blue);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  .lp-hero h1 {
+    margin: 0 0 14px;
+    font-size: clamp(24px, 4.5vw, 36px);
+    line-height: 1.32;
+    color: #111827;
+    letter-spacing: -0.02em;
+  }
+  .lp-hero p {
+    margin: 0 auto 26px;
+    max-width: 720px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: #4b5563;
+  }
+  .lp-cta-btn {
+    background: var(--word-blue);
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 6px;
+    font-size: 15.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 18px rgba(43, 87, 154, 0.24);
+  }
+  .lp-cta-btn:hover { background: #1e447d; }
+  .lp-sub-note {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: #6b7280;
+  }
+  .lp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .lp-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .lp-card-icon { font-size: 22px; margin-bottom: 8px; }
+  .lp-card h3 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    color: #111827;
+  }
+  .lp-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #4b5563;
+  }
+  .lp-section {
+    margin-top: 44px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 26px 24px;
+  }
+  .lp-section h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+    color: #111827;
+  }
+  .lp-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .lp-step strong {
+    display: block;
+    font-size: 14px;
+    color: var(--word-blue);
+    margin-bottom: 4px;
+  }
+  .lp-step p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #4b5563;
+  }
+  .lp-faq-item {
+    padding: 12px 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  .lp-faq-item:first-of-type { border-top: none; padding-top: 0; }
+  .lp-faq-item h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    color: #111827;
+  }
+  .lp-faq-item p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #4b5563;
+  }
+  .lp-footer {
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
+    padding: 20px;
+    text-align: center;
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 1.6;
+  }
+
   /* Entry Modal */
   .entry-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(243, 242, 241, 0.96);
+    background: rgba(17, 24, 39, 0.48);
     z-index: 50;
     display: flex;
     align-items: center;
@@ -49,14 +234,29 @@
   }
   .entry-overlay.hidden { display: none; }
   .entry-card {
+    position: relative;
     width: 100%;
     max-width: 460px;
     background: #fff;
     border: 1px solid #d2d0ce;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.14);
     border-radius: 3px;
     padding: 24px 24px;
   }
+  .entry-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: transparent;
+    border: none;
+    font-size: 18px;
+    color: #605e5c;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px 6px;
+  }
+  .entry-close:hover { color: #111; }
+  .entry-close.hidden { display: none; }
   .entry-card h2 {
     margin: 0 0 6px;
     font-size: 15px;
@@ -584,8 +784,58 @@
 <input type="file" id="imgFileInput" accept="image/*" style="display:none" onchange="handleImageSelected(event)">
 <input type="file" id="chatImgInput" accept="image/*" style="display:none" onchange="handleChatImageSelected(event)">
 
-<div class="entry-overlay" id="entryOverlay">
+<div class="landing-page" id="landingPage">
+  <header class="lp-nav">
+    <div class="lp-nav-inner">
+      <a class="lp-brand" href="/">
+        <span class="lp-logo-badge">Z</span>
+        <span>zockNote</span>
+      </a>
+      <button class="lp-nav-btn" onclick="openEntryModal()">시작하기</button>
+    </div>
+  </header>
+
+  <main class="lp-main">
+    <section class="lp-hero">
+      <span class="lp-pill">회원가입 없음 · 설치 없음 · 서버 저장 없음</span>
+      <h1>문서인 척 자연스럽게,<br>기록 없이 사라지는 몰래 채팅</h1>
+      <p>
+        <strong>zockNote</strong>는 회사 업무 중이나 강의실·도서관에서도 티 나지 않게 대화할 수 있는<br>
+        <strong>문서 위장 일회성 비밀 채팅</strong>입니다.<br>
+        초대 링크 하나만으로 바로 연결되고, 창을 닫으면 대화 기록이 남지 않습니다.
+      </p>
+      <button class="lp-cta-btn" onclick="openEntryModal()">시작하기 →</button>
+      <div class="lp-sub-note">버튼을 누르면 바로 새 방을 만들거나 초대 코드로 입장할 수 있어요.</div>
+    </section>
+
+    <section class="lp-grid" aria-label="주요 특징">
+      <article class="lp-card">
+        <div class="lp-card-icon">📄</div>
+        <h3>완벽한 문서 편집기 위장</h3>
+        <p>글꼴 서식, 표·이미지 삽입까지 실제 문서 작업 화면처럼 동작해 주변 시선에도 자연스럽습니다. (실제로 문서 작성과 파일 저장까지 된다.)</p>
+      </article>
+      <article class="lp-card">
+        <div class="lp-card-icon">⚡</div>
+        <h3>Esc 키로 즉시 위장 전환</h3>
+        <p><code>Esc</code> 키 한 번으로 채팅 내용만 즉시 숨기고 일반 문서 본문만 남길 수 있습니다.</p>
+      </article>
+      <article class="lp-card">
+        <div class="lp-card-icon">🔒</div>
+        <h3>일회성 대화</h3>
+        <p>대화 내용이 중앙 서버나 DB에 저장되지 않고 전달되며, 탭을 닫으면 내용이 사라집니다.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div><strong>zockNote</strong> · 문서 위장 일회성 비밀 채팅 (https://zocknote.vercel.app)</div>
+    <div>본 서비스는 로그인 정보나 대화 내용을 서버에 수집·보관하지 않습니다.</div>
+  </footer>
+</div>
+
+<div class="entry-overlay hidden" id="entryOverlay" onclick="if(event.target===this)closeEntryModal()">
   <div class="entry-card">
+    <button class="entry-close" id="entryCloseBtn" onclick="closeEntryModal()" title="닫기">×</button>
     <h2><span style="background:#2b579a;color:#fff;padding:1px 7px;border-radius:2px;font-size:12px;">Z</span> zockNote 몰래 채팅</h2>
     <p>대화 내용은 서버에 저장되지 않으며, 창을 닫으면 사라집니다.</p>
     <div class="entry-field">
@@ -605,7 +855,7 @@
   </div>
 </div>
 
-<div class="word-shell">
+<div class="word-shell" id="wordShell" style="display:none;">
   <header class="titlebar">
     <div class="tb-left">
       <span class="tb-autosave" onclick="toggleAutosave()" title="자동 저장 전환">
@@ -851,6 +1101,20 @@
 
   if (urlRoom) {
     document.getElementById('entryRoom').value = urlRoom;
+    document.getElementById('landingPage').classList.add('hidden');
+    document.getElementById('wordShell').style.display = 'flex';
+    document.getElementById('entryOverlay').classList.remove('hidden');
+    document.getElementById('entryCloseBtn').classList.add('hidden');
+  }
+
+  function openEntryModal() {
+    document.getElementById('entryOverlay').classList.remove('hidden');
+    setTimeout(() => document.getElementById('entryNick').focus(), 40);
+  }
+
+  function closeEntryModal() {
+    if (urlRoom) return;
+    document.getElementById('entryOverlay').classList.add('hidden');
   }
 
   function applyDocTitle(rawTitle, updateHeading = true) {
@@ -896,6 +1160,8 @@
     room = r;
 
     applyDocTitle(docTitle, false);
+    document.getElementById('landingPage').classList.add('hidden');
+    document.getElementById('wordShell').style.display = 'flex';
     document.getElementById('entryOverlay').classList.add('hidden');
     updateShareUrl();
     setConnDot('#ffd166', '연결 준비 중');
