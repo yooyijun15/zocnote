@@ -406,6 +406,63 @@
     align-items: center;
     justify-content: center;
     font-size: 10px;
+    cursor: pointer;
+    position: relative;
+  }
+  .tb-avatar:hover { background: rgba(255,255,255,0.16); }
+  .participants-popover {
+    display: none;
+    position: fixed;
+    top: 34px;
+    right: 12px;
+    width: 210px;
+    background: #fff;
+    border: 1px solid #c8c6c4;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+    border-radius: 2px;
+    z-index: 45;
+    color: #252423;
+    font-size: 12px;
+  }
+  .participants-popover.open { display: block; }
+  .participants-head {
+    padding: 8px 10px;
+    border-bottom: 1px solid #edebe9;
+    font-weight: 600;
+    font-size: 11.5px;
+    color: var(--word-blue);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .participants-list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .participants-item {
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .participants-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #16a34a;
+    flex-shrink: 0;
+  }
+  .participants-tag {
+    margin-left: auto;
+    font-size: 10px;
+    color: #605e5c;
+    background: #f3f2f1;
+    padding: 1px 5px;
+    border-radius: 2px;
   }
 
   .tabs-bar {
@@ -871,9 +928,17 @@
     <div class="tb-center" id="tbDocTitle" onclick="renameDocTitle()" title="클릭해서 문서 제목 변경">새문서.docx - 이 PC에 저장됨</div>
     <div class="tb-right">
       <span id="connStatus" title="연결 상태">●</span>
-      <span class="tb-avatar">👤</span>
+      <span class="tb-avatar" id="avatarBtn" onclick="toggleParticipants(event)" title="참여자 목록">👤</span>
     </div>
   </header>
+
+  <div class="participants-popover" id="participantsPopover" onclick="event.stopPropagation()">
+    <div class="participants-head">
+      <span>현재 참여자</span>
+      <span id="participantsCount">1명</span>
+    </div>
+    <ul class="participants-list" id="participantsList"></ul>
+  </div>
 
   <nav class="tabs-bar">
     <div class="tabs-list">
@@ -1095,9 +1160,51 @@
   let docTitle = '새문서';
   let customDocBody = '';
   let roster = []; // ordered guest peer IDs for automatic host handover
+  let peerNames = {}; // peerId -> nick (maintained by host)
+  let members = []; // [{ id, nick, isHost }]
   let myPeerId = '';
   let migrating = false;
   const seenMsgs = new Set();
+
+  function renderParticipants() {
+    const list = document.getElementById('participantsList');
+    const countEl = document.getElementById('participantsCount');
+    if (!list || !countEl) return;
+    const shown = members.length ? members : [{ id: myPeerId || 'me', nick: nick || '나', isHost: true }];
+    countEl.textContent = shown.length + '명';
+    list.innerHTML = '';
+    shown.forEach(m => {
+      const li = document.createElement('li');
+      li.className = 'participants-item';
+      const dot = document.createElement('span');
+      dot.className = 'participants-dot';
+      const name = document.createElement('span');
+      name.textContent = m.nick || '익명';
+      li.appendChild(dot);
+      li.appendChild(name);
+      const tags = [];
+      if (m.id === myPeerId) tags.push('나');
+      if (m.isHost) tags.push('방장');
+      if (tags.length) {
+        const tag = document.createElement('span');
+        tag.className = 'participants-tag';
+        tag.textContent = tags.join('·');
+        li.appendChild(tag);
+      }
+      list.appendChild(li);
+    });
+  }
+
+  function toggleParticipants(e) {
+    if (e) e.stopPropagation();
+    renderParticipants();
+    document.getElementById('participantsPopover').classList.toggle('open');
+  }
+
+  document.addEventListener('click', () => {
+    const pop = document.getElementById('participantsPopover');
+    if (pop) pop.classList.remove('open');
+  });
 
   if (urlRoom) {
     document.getElementById('entryRoom').value = urlRoom;
@@ -1197,6 +1304,8 @@
       migrating = false;
       myPeerId = hostId;
       roster = [];
+      peerNames = {};
+      broadcastRoster();
       setConnDot('#52e07a', isFailover ? '방장 승계 완료' : '방 개설됨 (연결 대기)');
       if (isFailover) {
         appendSys('이전 방장이 나가서 방장이 자동 위임되었습니다.', 30000);
@@ -1221,6 +1330,7 @@
         conn.on('close', () => {
           conns = conns.filter(c => c !== conn);
           roster = roster.filter(id => id !== conn.peer);
+          delete peerNames[conn.peer];
           broadcastRoster();
         });
       });
@@ -1238,7 +1348,11 @@
   }
 
   function broadcastRoster() {
-    const pkt = { type: 'roster', roster };
+    members = [{ id: myPeerId, nick: nick || '익명', isHost: true }].concat(
+      roster.map(id => ({ id, nick: peerNames[id] || '참여자', isHost: false }))
+    );
+    renderParticipants();
+    const pkt = { type: 'roster', roster, members };
     conns.forEach(c => { if (c.open) c.send(pkt); });
   }
 
@@ -1251,6 +1365,7 @@
       hostConn.on('open', () => {
         migrating = false;
         setConnDot('#52e07a', '방에 연결됨');
+        hostConn.send({ type: 'hello', nick: nick || '익명' });
         if (!isReconnect) {
           appendSys('방에 입장했습니다. (기록은 저장되지 않습니다)', 30000);
           hostConn.send({ type: 'sys', sender: '시스템', body: `${nick}님이 문서에 참여했습니다.` });
@@ -1300,10 +1415,20 @@
       if (data.docTitle) applyDocTitle(data.docTitle, true);
       if (data.docBody) applyDocBody(data.docBody);
     }
+    if (data.type === 'hello' && isHost && fromConn) {
+      peerNames[fromConn.peer] = (data.nick || '익명').trim() || '익명';
+      if (!roster.includes(fromConn.peer)) roster.push(fromConn.peer);
+      broadcastRoster();
+      return;
+    }
     if (data.type === 'roster' && Array.isArray(data.roster)) {
       roster = data.roster;
+      if (Array.isArray(data.members)) {
+        members = data.members;
+        renderParticipants();
+      }
     }
-    if (isHost && fromConn && data.type !== 'roster') {
+    if (isHost && fromConn && data.type !== 'roster' && data.type !== 'hello') {
       conns.forEach(c => { if (c !== fromConn && c.open) c.send(data); });
     }
   }
