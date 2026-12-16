@@ -693,14 +693,31 @@
   .a4-page {
     width: 100%;
     max-width: 740px;
-    min-height: 82vh;
-    background: #fff;
+    min-height: 1046px;
+    background-color: #fff;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      #ffffff 0px,
+      #ffffff 1030px,
+      #d2d0ce 1030px,
+      #d2d0ce 1031px,
+      #e6e6e6 1031px,
+      #e6e6e6 1045px,
+      #d2d0ce 1045px,
+      #d2d0ce 1046px
+    );
     border: 1px solid #d2d0ce;
     box-shadow: 0 1px 5px rgba(0,0,0,0.1);
     padding: 36px 24px 44px;
     position: relative;
     display: flex;
     flex-direction: column;
+  }
+  @media print {
+    @page { size: A4; margin: 18mm; }
+    .titlebar, .tabs-bar, .ribbon, .h-ruler, .v-ruler, .statusbar, .file-panel, .composer-row { display: none !important; }
+    .doc-scroll { padding: 0 !important; overflow: visible !important; }
+    .a4-page { border: none !important; box-shadow: none !important; background-image: none !important; min-height: auto !important; padding: 0 !important; }
   }
   @media (min-width: 640px) {
     .a4-page { padding: 56px 64px 56px; }
@@ -1085,6 +1102,8 @@
     <span class="file-link-box" id="shareUrlBox"></span>
     <button class="file-mini-btn" onclick="copyLink()">복사</button>
     <button class="file-mini-btn" onclick="downloadDoc()">문서(.doc) 저장</button>
+    <button class="file-mini-btn" onclick="downloadChatDoc()">대화 포함(.doc) 저장</button>
+    <button class="file-mini-btn" onclick="downloadChatTxt()">대화만(.txt) 저장</button>
     <button class="file-mini-btn" onclick="toggleFilePanel()">닫기</button>
   </div>
 
@@ -1097,7 +1116,7 @@
       <span>26</span><span>28</span><span>30</span><span>32</span>
     </aside>
 
-    <main class="doc-scroll" onclick="focusArea(event)">
+    <main class="doc-scroll" id="docScroll" onclick="focusArea(event)" onscroll="updatePageIndicator()">
       <article class="a4-page" id="a4Page">
         <span class="crop tl"></span><span class="crop tr"></span>
         <span class="crop bl"></span><span class="crop br"></span>
@@ -1128,9 +1147,9 @@
 
   <footer class="statusbar">
     <div class="sb-left">
-      <span>페이지: 1</span>
+      <span>페이지: <span id="sbCurPage">1</span></span>
       <span>구역: 1</span>
-      <span>1/2 페이지</span>
+      <span><span id="sbPageFrac">1/1</span> 페이지</span>
       <span>줄: <span id="lineCount">7</span></span>
       <span><span id="wordCount">353</span>개 단어</span>
       <span>한국어</span>
@@ -1601,6 +1620,31 @@
     URL.revokeObjectURL(url);
   }
 
+  function downloadChatDoc() {
+    const docHtmlPart = document.getElementById('docEditable').innerHTML;
+    const chatHtmlPart = document.getElementById('chatStream').innerHTML;
+    const fullHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:"Malgun Gothic",sans-serif;font-size:11pt;line-height:1.6;}.msg-line{margin:4px 0;}.msg-who{font-weight:normal;margin-right:6px;}.msg-sys{color:#666;font-size:10pt;}.msg-img{max-width:460px;height:auto;display:block;margin:6px 0;}</style></head><body>${docHtmlPart}<hr style="border:none;border-top:1px solid #ddd;margin:16px 0;">${chatHtmlPart}</body></html>`;
+    const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = docTitle + '_대화포함.doc';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadChatTxt() {
+    const lines = Array.from(document.getElementById('chatStream').children).map(el => el.innerText.trim()).filter(Boolean);
+    const text = lines.join('\n') || '(저장할 대화 내용이 없습니다)';
+    const blob = new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = docTitle + '_대화내용.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   /* Chat Image Helpers */
   function triggerChatImage() {
     document.getElementById('chatImgInput').click();
@@ -1740,12 +1784,26 @@
     scrollBottom();
   }
 
+  function updatePageIndicator() {
+    const page = document.getElementById('a4Page');
+    const scroller = document.getElementById('docScroll');
+    if (!page || !scroller) return;
+    const pageH = 1046;
+    const total = Math.max(1, Math.ceil(page.scrollHeight / pageH));
+    const cur = Math.min(total, Math.max(1, Math.floor((scroller.scrollTop + 180) / pageH) + 1));
+    const curEl = document.getElementById('sbCurPage');
+    const fracEl = document.getElementById('sbPageFrac');
+    if (curEl) curEl.textContent = cur;
+    if (fracEl) fracEl.textContent = `${cur}/${total}`;
+  }
+
   function updateStats() {
     const docText = document.getElementById('docEditable').innerText || '';
     const chatCount = document.getElementById('chatStream').children.length;
     const words = docText.trim().split(/\s+/).filter(Boolean).length + chatCount * 8;
     document.getElementById('lineCount').textContent = 7 + chatCount;
     document.getElementById('wordCount').textContent = words;
+    updatePageIndicator();
   }
 
   function scrollBottom() {
