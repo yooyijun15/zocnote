@@ -406,63 +406,6 @@
     align-items: center;
     justify-content: center;
     font-size: 10px;
-    cursor: pointer;
-    position: relative;
-  }
-  .tb-avatar:hover { background: rgba(255,255,255,0.16); }
-  .participants-popover {
-    display: none;
-    position: fixed;
-    top: 34px;
-    right: 12px;
-    width: 210px;
-    background: #fff;
-    border: 1px solid #c8c6c4;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.14);
-    border-radius: 2px;
-    z-index: 45;
-    color: #252423;
-    font-size: 12px;
-  }
-  .participants-popover.open { display: block; }
-  .participants-head {
-    padding: 8px 10px;
-    border-bottom: 1px solid #edebe9;
-    font-weight: 600;
-    font-size: 11.5px;
-    color: var(--word-blue);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .participants-list {
-    list-style: none;
-    margin: 0;
-    padding: 4px 0;
-    max-height: 220px;
-    overflow-y: auto;
-  }
-  .participants-item {
-    padding: 6px 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-  }
-  .participants-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #16a34a;
-    flex-shrink: 0;
-  }
-  .participants-tag {
-    margin-left: auto;
-    font-size: 10px;
-    color: #605e5c;
-    background: #f3f2f1;
-    padding: 1px 5px;
-    border-radius: 2px;
   }
 
   .tabs-bar {
@@ -693,31 +636,14 @@
   .a4-page {
     width: 100%;
     max-width: 740px;
-    min-height: 1046px;
-    background-color: #fff;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      #ffffff 0px,
-      #ffffff 1030px,
-      #d2d0ce 1030px,
-      #d2d0ce 1031px,
-      #e6e6e6 1031px,
-      #e6e6e6 1045px,
-      #d2d0ce 1045px,
-      #d2d0ce 1046px
-    );
+    min-height: 82vh;
+    background: #fff;
     border: 1px solid #d2d0ce;
     box-shadow: 0 1px 5px rgba(0,0,0,0.1);
     padding: 36px 24px 44px;
     position: relative;
     display: flex;
     flex-direction: column;
-  }
-  @media print {
-    @page { size: A4; margin: 18mm; }
-    .titlebar, .tabs-bar, .ribbon, .h-ruler, .v-ruler, .statusbar, .file-panel, .composer-row { display: none !important; }
-    .doc-scroll { padding: 0 !important; overflow: visible !important; }
-    .a4-page { border: none !important; box-shadow: none !important; background-image: none !important; min-height: auto !important; padding: 0 !important; }
   }
   @media (min-width: 640px) {
     .a4-page { padding: 56px 64px 56px; }
@@ -945,17 +871,9 @@
     <div class="tb-center" id="tbDocTitle" onclick="renameDocTitle()" title="클릭해서 문서 제목 변경">새문서.docx - 이 PC에 저장됨</div>
     <div class="tb-right">
       <span id="connStatus" title="연결 상태">●</span>
-      <span class="tb-avatar" id="avatarBtn" onclick="toggleParticipants(event)" title="참여자 목록">👤</span>
+      <span class="tb-avatar">👤</span>
     </div>
   </header>
-
-  <div class="participants-popover" id="participantsPopover" onclick="event.stopPropagation()">
-    <div class="participants-head">
-      <span>현재 참여자</span>
-      <span id="participantsCount">1명</span>
-    </div>
-    <ul class="participants-list" id="participantsList"></ul>
-  </div>
 
   <nav class="tabs-bar">
     <div class="tabs-list">
@@ -1102,7 +1020,6 @@
     <span class="file-link-box" id="shareUrlBox"></span>
     <button class="file-mini-btn" onclick="copyLink()">복사</button>
     <button class="file-mini-btn" onclick="downloadDoc()">문서(.doc) 저장</button>
-    <button class="file-mini-btn" onclick="downloadChatTxt()">대화 내용(.txt) 저장</button>
     <button class="file-mini-btn" onclick="toggleFilePanel()">닫기</button>
   </div>
 
@@ -1115,7 +1032,7 @@
       <span>26</span><span>28</span><span>30</span><span>32</span>
     </aside>
 
-    <main class="doc-scroll" id="docScroll" onclick="focusArea(event)" onscroll="updatePageIndicator()">
+    <main class="doc-scroll" onclick="focusArea(event)">
       <article class="a4-page" id="a4Page">
         <span class="crop tl"></span><span class="crop tr"></span>
         <span class="crop bl"></span><span class="crop br"></span>
@@ -1146,9 +1063,9 @@
 
   <footer class="statusbar">
     <div class="sb-left">
-      <span>페이지: <span id="sbCurPage">1</span></span>
+      <span>페이지: 1</span>
       <span>구역: 1</span>
-      <span><span id="sbPageFrac">1/1</span> 페이지</span>
+      <span>1/2 페이지</span>
       <span>줄: <span id="lineCount">7</span></span>
       <span><span id="wordCount">353</span>개 단어</span>
       <span>한국어</span>
@@ -1178,51 +1095,9 @@
   let docTitle = '새문서';
   let customDocBody = '';
   let roster = []; // ordered guest peer IDs for automatic host handover
-  let peerNames = {}; // peerId -> nick (maintained by host)
-  let members = []; // [{ id, nick, isHost }]
   let myPeerId = '';
   let migrating = false;
   const seenMsgs = new Set();
-
-  function renderParticipants() {
-    const list = document.getElementById('participantsList');
-    const countEl = document.getElementById('participantsCount');
-    if (!list || !countEl) return;
-    const shown = members.length ? members : [{ id: myPeerId || 'me', nick: nick || '나', isHost: true }];
-    countEl.textContent = shown.length + '명';
-    list.innerHTML = '';
-    shown.forEach(m => {
-      const li = document.createElement('li');
-      li.className = 'participants-item';
-      const dot = document.createElement('span');
-      dot.className = 'participants-dot';
-      const name = document.createElement('span');
-      name.textContent = m.nick || '익명';
-      li.appendChild(dot);
-      li.appendChild(name);
-      const tags = [];
-      if (m.id === myPeerId) tags.push('나');
-      if (m.isHost) tags.push('방장');
-      if (tags.length) {
-        const tag = document.createElement('span');
-        tag.className = 'participants-tag';
-        tag.textContent = tags.join('·');
-        li.appendChild(tag);
-      }
-      list.appendChild(li);
-    });
-  }
-
-  function toggleParticipants(e) {
-    if (e) e.stopPropagation();
-    renderParticipants();
-    document.getElementById('participantsPopover').classList.toggle('open');
-  }
-
-  document.addEventListener('click', () => {
-    const pop = document.getElementById('participantsPopover');
-    if (pop) pop.classList.remove('open');
-  });
 
   if (urlRoom) {
     document.getElementById('entryRoom').value = urlRoom;
@@ -1322,8 +1197,6 @@
       migrating = false;
       myPeerId = hostId;
       roster = [];
-      peerNames = {};
-      broadcastRoster();
       setConnDot('#52e07a', isFailover ? '방장 승계 완료' : '방 개설됨 (연결 대기)');
       if (isFailover) {
         appendSys('이전 방장이 나가서 방장이 자동 위임되었습니다.', 30000);
@@ -1348,7 +1221,6 @@
         conn.on('close', () => {
           conns = conns.filter(c => c !== conn);
           roster = roster.filter(id => id !== conn.peer);
-          delete peerNames[conn.peer];
           broadcastRoster();
         });
       });
@@ -1366,11 +1238,7 @@
   }
 
   function broadcastRoster() {
-    members = [{ id: myPeerId, nick: nick || '익명', isHost: true }].concat(
-      roster.map(id => ({ id, nick: peerNames[id] || '참여자', isHost: false }))
-    );
-    renderParticipants();
-    const pkt = { type: 'roster', roster, members };
+    const pkt = { type: 'roster', roster };
     conns.forEach(c => { if (c.open) c.send(pkt); });
   }
 
@@ -1383,7 +1251,6 @@
       hostConn.on('open', () => {
         migrating = false;
         setConnDot('#52e07a', '방에 연결됨');
-        hostConn.send({ type: 'hello', nick: nick || '익명' });
         if (!isReconnect) {
           appendSys('방에 입장했습니다. (기록은 저장되지 않습니다)', 30000);
           hostConn.send({ type: 'sys', sender: '시스템', body: `${nick}님이 문서에 참여했습니다.` });
@@ -1433,20 +1300,10 @@
       if (data.docTitle) applyDocTitle(data.docTitle, true);
       if (data.docBody) applyDocBody(data.docBody);
     }
-    if (data.type === 'hello' && isHost && fromConn) {
-      peerNames[fromConn.peer] = (data.nick || '익명').trim() || '익명';
-      if (!roster.includes(fromConn.peer)) roster.push(fromConn.peer);
-      broadcastRoster();
-      return;
-    }
     if (data.type === 'roster' && Array.isArray(data.roster)) {
       roster = data.roster;
-      if (Array.isArray(data.members)) {
-        members = data.members;
-        renderParticipants();
-      }
     }
-    if (isHost && fromConn && data.type !== 'roster' && data.type !== 'hello') {
+    if (isHost && fromConn && data.type !== 'roster') {
       conns.forEach(c => { if (c !== fromConn && c.open) c.send(data); });
     }
   }
@@ -1619,18 +1476,6 @@
     URL.revokeObjectURL(url);
   }
 
-  function downloadChatTxt() {
-    const lines = Array.from(document.getElementById('chatStream').children).map(el => el.innerText.trim()).filter(Boolean);
-    const text = lines.join('\n') || '(저장할 대화 내용이 없습니다)';
-    const blob = new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = docTitle + '_대화내용.txt';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   /* Chat Image Helpers */
   function triggerChatImage() {
     document.getElementById('chatImgInput').click();
@@ -1770,26 +1615,12 @@
     scrollBottom();
   }
 
-  function updatePageIndicator() {
-    const page = document.getElementById('a4Page');
-    const scroller = document.getElementById('docScroll');
-    if (!page || !scroller) return;
-    const pageH = 1046;
-    const total = Math.max(1, Math.ceil(page.scrollHeight / pageH));
-    const cur = Math.min(total, Math.max(1, Math.floor((scroller.scrollTop + 180) / pageH) + 1));
-    const curEl = document.getElementById('sbCurPage');
-    const fracEl = document.getElementById('sbPageFrac');
-    if (curEl) curEl.textContent = cur;
-    if (fracEl) fracEl.textContent = `${cur}/${total}`;
-  }
-
   function updateStats() {
     const docText = document.getElementById('docEditable').innerText || '';
     const chatCount = document.getElementById('chatStream').children.length;
     const words = docText.trim().split(/\s+/).filter(Boolean).length + chatCount * 8;
     document.getElementById('lineCount').textContent = 7 + chatCount;
     document.getElementById('wordCount').textContent = words;
-    updatePageIndicator();
   }
 
   function scrollBottom() {
